@@ -26,6 +26,8 @@ store.sweep()                                              # archive junk, conso
 - `memory.py` — four layers (episodic / fact / preference / prospective), dedup-on-write with a merge audit trail, recency-decayed strength, and a sweep pass that archives decayed episodic noise and consolidates near-duplicates.
 - `prospective.py` — keyword and schedule triggers with one-shot and expiry semantics. Inspired by ProMem (arXiv:2601.04463) and PASK (arXiv:2604.08000), which formalize the prospective-recall gap.
 - `embeddings.py` — pluggable embedder interface; a dependency-free feature-hashing default so dedup and recall work with no model and no API key.
+- `backends.py` — storage SPI: implement `MemoryBackend` (put / get / delete / scan) and the same core runs on SQLite (default), Postgres, a graph store, or a vector DB.
+- `calibration.py` — dedup thresholds are calibrated, not guessed: precision / recall / F1 per threshold over pairs you label. CLI: `python -m scripts.calibrate_dedup`.
 - `loop.py` — event-bus skeleton: sources fan events out to handlers, prospective memory gets a chance to fire on every event, and handlers can be flagged `requires_approval` so irreversible actions surface as proposals, never silent executions.
 
 ## Design decisions
@@ -38,6 +40,7 @@ store.sweep()                                              # archive junk, conso
 ## Roadmap (the four pillars)
 
 - [x] Memory core v0: layers, dedup, decay, consolidation, prospective recall
+- [x] Memory-backend SPI (SQLite default) and a dedup threshold calibration harness
 - [ ] Consolidation summaries (optional local-LLM pass), graph and vector memory backends, voice/style learning from a single sample
 - [ ] Proactive 24/7 loop: webhook receivers, smart pollers, approval-gated actions
 - [ ] Integration orchestration layer with a provider SPI (Gmail, Calendar, Notion, Slack, ...)

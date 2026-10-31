@@ -17,11 +17,11 @@ from __future__ import annotations
 
 import json
 import math
-import sqlite3
 import time
 import uuid
 from dataclasses import asdict, dataclass, field
 
+from .backends import MemoryBackend, SQLiteBackend
 from .embeddings import FeatureHashEmbedder, cosine
 
 EPISODIC = "episodic"
@@ -70,11 +70,9 @@ class MemoryStore:
     ARCHIVE_THRESHOLD = 0.05
     CONSOLIDATE_THRESHOLD = 0.85
 
-    def __init__(self, path: str = ":memory:", embedder=None, dedup_threshold: float = 0.92):
-        self.conn = sqlite3.connect(path)
-        self.conn.execute(
-            "CREATE TABLE IF NOT EXISTS records (id TEXT PRIMARY KEY, data TEXT)"
-        )
+    def __init__(self, path: str = ":memory:", embedder=None,
+                 dedup_threshold: float = 0.92, backend: MemoryBackend | None = None):
+        self.backend = backend if backend is not None else SQLiteBackend(path)
         self.embedder = embedder or FeatureHashEmbedder()
         self.dedup_threshold = dedup_threshold
 
@@ -95,11 +93,10 @@ class MemoryStore:
         return rec
 
     def save(self, rec: Record) -> None:
-        self.conn.execute(
-            "INSERT OR REPLACE INTO records (id, data) VALUES (?, ?)",
-            (rec.id, rec.to_json()),
-        )
-        self.conn.commit()
+        self.backend.put(rec.id, rec.to_json())
+
+    def close(self) -> None:
+        self.backend.close()
 
     def merge(self, old: Record, new: Record) -> Record:
         """Fold a repeat into its original: bump provenance and strength,
@@ -127,7 +124,7 @@ class MemoryStore:
 
     def all(self, status: str | None = None, kind: str | None = None) -> list[Record]:
         records = []
-        for (raw,) in self.conn.execute("SELECT data FROM records"):
+        for _record_id, raw in self.backend.scan():
             rec = Record.from_json(raw)
             if status and rec.status != status:
                 continue
@@ -192,5 +189,4 @@ class MemoryStore:
                         self.merge(older, newer)
                         absorbed.add(older.id)
                         consolidated += 1
-        self.conn.commit()
         return {"archived": archived, "consolidated": consolidated}
