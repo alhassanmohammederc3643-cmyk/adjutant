@@ -1,5 +1,7 @@
 """Adjutant: a memory-first core for a personal AI operator."""
 
+from .backends import MemoryBackend, SQLiteBackend
+from .calibration import evaluate_thresholds, recommend_threshold
 from .embeddings import Embedder, FeatureHashEmbedder, cosine
 from .memory import (
     ACTIVE,
@@ -18,6 +20,10 @@ from .loop import EventBus
 __version__ = "0.1.0"
 
 __all__ = [
+    "MemoryBackend",
+    "SQLiteBackend",
+    "evaluate_thresholds",
+    "recommend_threshold",
     "Embedder",
     "FeatureHashEmbedder",
     "cosine",
