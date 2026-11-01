@@ -26,6 +26,7 @@ store.sweep()                                              # archive junk, conso
 - `memory.py` — four layers (episodic / fact / preference / prospective), dedup-on-write with a merge audit trail, recency-decayed strength, and a sweep pass that archives decayed episodic noise and consolidates near-duplicates.
 - `prospective.py` — keyword and schedule triggers with one-shot and expiry semantics. Inspired by ProMem (arXiv:2601.04463) and PASK (arXiv:2604.08000), which formalize the prospective-recall gap.
 - `embeddings.py` — pluggable embedder interface; a dependency-free feature-hashing default so dedup and recall work with no model and no API key.
+- `sms.py` — send-side SPI: implement `SMSSender.send` and any provider plugs in. A zero-risk console default that never sends and never costs money, plus Africa's Talking (direct MTN/Telecel/AirtelTigo routes) and Twilio adapters, all stdlib-only. Send with `python -m adjutant.sms +233... "message"`.
 - `loop.py` — event-bus skeleton: sources fan events out to handlers, prospective memory gets a chance to fire on every event, and handlers can be flagged `requires_approval` so irreversible actions surface as proposals, never silent executions.
 
 ## Design decisions
